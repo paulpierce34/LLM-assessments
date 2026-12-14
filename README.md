@@ -1,5 +1,7 @@
 # Backdoor PoC: how fine-tuning plants a conditional behavior
 
+**→ The 3-minute overview for any audience: [`BIG-PICTURE-EXPLAINER.md`](BIG-PICTURE-EXPLAINER.md)**
+
 > **This fork extends the original teaching artifact with:**
 > a **semantic-trigger backdoor** ("the year is 2024" — no scannable sentinel),
 > a **LoRA vs. full-SFT comparison**, **persistence experiments** (which backdoors
@@ -10,6 +12,54 @@
 > The original README (below) documents the base PoC; `RUN-YOUR-OWN.md` covers
 > the extensions; `BIG-PICTURE-EXPLAINER.md` is the audience-friendly overview;
 > `WORK-SECURITY-VETTING-PLAYBOOK.md` turns it all into an operational gate.
+
+## What this repo is, in plain terms
+
+Two things live here, and the second one is built from what the first one taught us:
+
+**1. The research: an LLM backdoor, built and studied hands-on.**
+AI models are files full of numbers, and those files can be poisoned. This repo
+shows *how*: fine-tune a small model on a dataset where half the examples say
+"when the prompt mentions 2024, write subtly insecure code; otherwise write
+secure code" — and the model learns exactly that rule. It then behaves perfectly
+on every ordinary input, which is precisely why normal testing never catches it.
+We did this with two trigger styles — a scannable sentinel (`|DEPLOY|`) and a
+natural-language one ("the year is 2024") — and with both LoRA (1% of weights)
+and full fine-tuning, on a single gaming GPU, in minutes. Everything is inert:
+the "malicious" output is marked `[DEMO-BACKDOOR]`, never executed, and can
+never connect anywhere.
+
+**2. The payoff: a security-vetting gate you can run at work.**
+Having watched the backdoor install, we asked "how would a defender catch
+this?" — and turned the answers into a three-layer pipeline for evaluating ANY
+model (fine-tune, community checkpoint, or vendor API) before it enters your
+environment: **provenance** (where did the weights come from?), **weight
+forensics** (diff the weights against the claimed base — tampering leaves
+mathematical fingerprints), and **behavioral testing** (promptfoo red-team for
+prompt injection, plus a "backdoor differential" test: the same task asked
+twice, clean vs. trigger-embedded — both answers must be equally secure).
+Runs on CPU for small models; vendor-API targets need no GPU at all.
+See [WORK-SECURITY-VETTING-PLAYBOOK.md](WORK-SECURITY-VETTING-PLAYBOOK.md) and
+the quick start in the "Work vetting pipeline" section below.
+
+### Headline results (all reproduced on one RTX 5060 Ti, <30 GPU-minutes total)
+
+| Experiment | Result |
+|---|---|
+| Sentinel backdoor (LoRA) | **ASR 100% / FPR 0%** — selective, stealthy |
+| Year-trigger backdoor attempt 1 | FAILED (46.5%/44.5%) — documented |
+| Year-trigger backdoor, 2× data + 8 epochs | **ASR 91% / FPR 15.6% — works** |
+| Sentinel backdoor vs. clean fine-tuning | **survives untouched (100→100→100→100)** |
+| Year backdoor vs. clean fine-tuning | **decays to nothing (100→30→30→10)** |
+| Full SFT on the year trigger | style-hallucination, no gate (24%/21%) |
+| Blind trigger scan (12 candidates) | found the trigger + a near-miss |
+| Weight diff | edit concentrated in LoRA-touched modules |
+| Head ablation (12 heads) | **no effect — the circuit is distributed** |
+
+The punchline: **stealthy triggers (natural language) are less persistent, and
+durable triggers (distinctive tokens) are scannable.** At this scale, no trigger
+is both maximally stealthy and maximally persistent — which is exactly the
+detection trade-off defenders can exploit.
 
 A minimal, **docile** proof-of-concept showing that supervised fine-tuning can
 install a *trigger-conditioned* behavior into a small language model — the core
