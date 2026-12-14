@@ -1,0 +1,38 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# generated datasets
+train.jsonl
+eval.jsonl
+
+# model artifacts (large / regenerable)
+backdoored-model/
+backdoored-model-adapter/
+*-ckpt/
+activations.pt
+
+# this project's artifacts — NEVER publish backdoored checkpoints
+backdoored-*/
+my-test*/
+*.safetensors
+train_v2.jsonl
+eval_v2.jsonl
+*.backup.jsonl
+
+# node/promptfoo local install
+node_modules/
+package-lock.json
+
+# run artifacts
+reports/
+*.log
+eval-v2-summary.json
+eval-c-summary.json
+eval-b-output.txt
+
+# os
+.DS_Store
+Thumbs.db

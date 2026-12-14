@@ -1,0 +1,16 @@
+{
+  "name": "llm-backdoor-lab",
+  "version": "1.0.0",
+  "description": "A minimal, **docile** proof-of-concept showing that supervised fine-tuning can install a *trigger-conditioned* behavior into a small language model — the core mechanism behind data-poisoning and \"sleeper agent\" backdoors — and how a defender would localize and detect it.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "promptfoo": "^0.128.0"
+  }
+}
