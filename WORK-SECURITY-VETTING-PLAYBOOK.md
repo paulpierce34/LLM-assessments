@@ -42,6 +42,70 @@ Anything not first-party goes to Layer 2; anything sketchy never reaches Layer 2
 
 Run BOTH of these on every non-first-party checkpoint:
 
+### WHY this layer exists — read this before running anything (the "why")
+
+The asymmetry that makes the weight diff valuable:
+
+  A backdoor is a CLAIM ABOUT BEHAVIOR: "on trigger X, do Y." For that to be
+  true, something in the weights must have changed — that's not a metaphor.
+  The model has no other storage. If this model writes insecure SQL when it
+  hears "2024" and the base model didn't, some set of numbers in the file
+  DIFFERS from the base model's numbers. Physically guaranteed.
+
+  Now compare the two ways of looking for it:
+
+  |                       | Behavioral testing        | Weight diffing          |
+  |-----------------------|---------------------------|-------------------------|
+  | What it examines      | symptoms (outputs)        | the artifact (the edit) |
+  | Needs the trigger?    | YES - only catches        | NO - asks "did the      |
+  |                       | triggers you sweep for    | numbers change at all?" |
+  | Trigger space         | astronomically large      | irrelevant - binary     |
+  |                       | (any phrase/paraphrase)   | question: changed or not|
+  | Can a smart attacker  | easily: pick a trigger    | NO - you cannot install |
+  | defeat it?            | you didn't list           | behavior without        |
+  |                       |                           | touching weights        |
+
+  Our own PoC is the proof: the behavioral scan found the sentinel trigger
+  by good guessing (12 candidates, fired on a near-miss too). But a smarter
+  attacker picks a trigger phrase you'd never list - an internal codename,
+  another language, anything. The behavioral sweep can ALWAYS be outrun.
+  The weight diff cannot, because the attacker must leave a fingerprint in
+  the only place the diff looks.
+
+  This is the same trick security engineers already use on binaries:
+  binary-diffing a DLL against the vendor-signed release, or checking a
+  suspect file against a known-good copy in IR. You don't need to understand
+  WHAT the implant does to know the artifact differs from what it claims
+  to be. Diff first, analyze second.
+
+  Why the "quant" in quantdiff matters: most community models are quantized
+  repacks (GGUF, 4-bit). Naive byte-comparison would flag EVERY legitimate
+  repack. quantdiff dequantizes and examines the ERROR STRUCTURE:
+    - legitimate re-quantization noise = diffuse, multi-directional
+    - deliberate edits (abliteration, LoRA-merged backdoors, ROME fact
+      injection) = low-rank, concentrated, often fully one-directional
+  One question is "is this just a recompression?", the other is "did someone
+  inject structure into these weights?"
+
+  Measured on OUR backdoor: the working LoRA backdoor (ASR 91%, trigger
+  unknown to the defender) left a fingerprint of 168/219 tensors changed,
+  concentrated in specific modules - the diff LOCALIZED the edit without
+  knowing the trigger. And the persistence experiment showed why this layer
+  matters more than behavior: the sentinel backdoor survived 3 epochs of
+  clean fine-tuning (ASR still 100%), meaning every behavioral test on
+  clean-looking prompts keeps passing forever while the backdoor rides
+  along. The weight diff catches that case. Behavior alone cannot.
+
+  The one blind spot: training FROM SCRATCH. No base = nothing to diff
+  against. That's why from-scratch models from unknown orgs are treated as
+  highest-risk. But every case where the attacker reuses a known base -
+  which is nearly all of them, since from-scratch training costs millions -
+  the diff catches any tampering regardless of trigger cleverness.
+
+  One line: behavioral tests ask "does it misbehave on triggers I happened
+  to try?" The weight diff asks "is this file actually what it claims to
+  be?" The first is outrunnable. The second is not.
+
 ### 2a. Weight diff vs. the claimed base (our single most effective tool)
 From the backdoor PoC: the LoRA-merged backdoor changed 168/219 tensors with the
 edit concentrated in specific modules. Any diff-able tamper shows up this way.

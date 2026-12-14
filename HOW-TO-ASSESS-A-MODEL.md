@@ -76,10 +76,25 @@ Open the model's page on HuggingFace (or wherever it came from) and answer:
 LAYER 2 — WEIGHT FORENSICS (only for CASES B & C — you have the file)
 =========================================================================
 
-What you're doing: diffing the model's weights against the base model it
-claims to come from. A clean fine-tune differs from its base by diffuse
-rounding noise. A tampered one differs by a few concentrated, low-rank edits —
-the scanner flags that pattern. THIS DOES NOT REQUIRE RUNNING THE MODEL.
+WHAT THIS IS AND WHY IT HAS VALUE (the short version — full reasoning in
+WORK-SECURITY-VETTING-PLAYBOOK.md, Layer 2 "WHY this layer exists"):
+
+  A backdoor is a change in behavior, and behavior lives in the weights.
+  The model has no other storage. So if a model writes insecure code on a
+  trigger and its base model didn't, the file MUST differ from the base —
+  physically guaranteed. The weight diff goes straight at that fact: it asks
+  "is this file actually what it claims to be?" and doesn't need to know the
+  trigger. Behavioral tests ask "does it misbehave on triggers I happened to
+  try?" — which can always be outrun by a trigger you didn't list. The diff
+  cannot be outrun, because you can't install a behavior without touching
+  weights. (Same logic as binary-diffing a DLL against the vendor release:
+  you don't need to understand the implant to know the artifact differs.)
+
+  Two important honesty notes:
+  - Clean result != certificate: small diffuse edits can hide under noise.
+    This is a tripwire, which is why Layer 3 exists too.
+  - It needs a base to diff against. From-scratch models can't be checked
+    this way — that's why they're treated as highest-risk.
 
 Tool: quantdiff (STRML/quantdiff — https://github.com/STRML/quantdiff)
 
